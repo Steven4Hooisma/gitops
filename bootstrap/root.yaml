@@ -1,0 +1,21 @@
+# Root "app of apps". Apply once by hand:
+#   kubectl apply -f bootstrap/root.yaml
+# From then on ArgoCD deploys every Application in apps/ and keeps it in sync with main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Steven4Hooisma/gitops.git
+    targetRevision: main
+    path: apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
