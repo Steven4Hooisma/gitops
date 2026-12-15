@@ -28,6 +28,9 @@ spec:
               enabled: true
             serviceMonitor:
               enabled: true
+              # Keep Traefik's own "service" label (the backend) instead of
+              # Prometheus' target label (the traefik-metrics Service).
+              honorLabels: true
         accessLog:
           enabled: true
           format: json
