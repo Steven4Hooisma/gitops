@@ -32,6 +32,14 @@ Plain manifests go under `platform/<name>/`; Helm charts can be referenced direc
 
 Each client app gets `apps/<name>.yaml` plus `clients/<name>/`:
 `values.yaml` for its Helm chart and `manifests/` for anything else (e.g. a
-CloudNativePG `Cluster` for its database). Ingress uses `className: traefik` and
-`cert-manager.io/cluster-issuer: letsencrypt-prod`; point the hostname's DNS at
-the Traefik load balancer (`kubectl -n traefik get svc traefik`).
+CloudNativePG `Cluster` for its database). Ingress settings for an HTTPS app:
+
+```yaml
+className: traefik
+annotations:
+  cert-manager.io/cluster-issuer: letsencrypt-prod
+  traefik.ingress.kubernetes.io/router.entrypoints: websecure   # HTTP -> HTTPS redirect
+```
+
+Point the hostname's DNS (CNAME, not A: the IP can change) at the Traefik load
+balancer hostname: `kubectl -n traefik get svc traefik`.

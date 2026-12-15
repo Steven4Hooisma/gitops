@@ -28,8 +28,10 @@ spec:
               # Redirect HTTP to HTTPS (ingress-nginx did this by default).
               # Lowest priority, so explicit plain-HTTP routes still win: the
               # cert-manager HTTP-01 solver Ingress is only served on HTTP.
-              # Ingresses with a tls section only answer HTTPS, so their
-              # plain-HTTP requests fall through to this redirect.
+              # Ingresses are attached to every entrypoint by default, so an
+              # app that must be HTTPS-only sets the annotation
+              #   traefik.ingress.kubernetes.io/router.entrypoints: websecure
+              # and its plain-HTTP requests fall through to this redirect.
               redirections:
                 entryPoint:
                   to: websecure
