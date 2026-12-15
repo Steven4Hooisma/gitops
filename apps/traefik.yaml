@@ -14,21 +14,14 @@ spec:
     targetRevision: 43.3.0
     helm:
       valuesObject:
-        # Two replicas on different nodes: with externalTrafficPolicy Local
-        # only nodes running Traefik receive traffic from the load balancer.
+        # One Traefik per node. With externalTrafficPolicy Local a node only
+        # serves load balancer traffic if it runs a Traefik pod, and the LB
+        # needs ~30s of failed health checks to drop a node. As a DaemonSet
+        # every node always has one, and the chart's default update strategy
+        # (maxSurge 1, maxUnavailable 0) starts the new pod before stopping
+        # the old one, so rollouts don't drop requests.
         deployment:
-          replicas: 2
-        podDisruptionBudget:
-          enabled: true
-          maxUnavailable: 1
-        topologySpreadConstraints:
-          - maxSkew: 1
-            topologyKey: kubernetes.io/hostname
-            whenUnsatisfiable: DoNotSchedule
-            labelSelector:
-              matchLabels:
-                app.kubernetes.io/name: traefik
-                app.kubernetes.io/instance: traefik-traefik
+          kind: DaemonSet
         accessLog:
           enabled: true
           format: json
