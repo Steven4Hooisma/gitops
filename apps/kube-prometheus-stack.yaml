@@ -1,0 +1,39 @@
+# Metrics, dashboards and alerts: Prometheus, Grafana, Alertmanager,
+# node-exporter, kube-state-metrics.
+#   values          -> platform/monitoring/kube-prometheus-stack.yaml
+#   extra manifests -> platform/monitoring/manifests/ (sealed secrets, rules)
+# Grafana is not exposed: kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 96.2.1
+      helm:
+        valueFiles:
+          - $values/platform/monitoring/kube-prometheus-stack.yaml
+    - repoURL: https://github.com/Steven4Hooisma/gitops.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/Steven4Hooisma/gitops.git
+      targetRevision: main
+      path: platform/monitoring/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
