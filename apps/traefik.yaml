@@ -14,7 +14,35 @@ spec:
     targetRevision: 43.3.0
     helm:
       valuesObject:
+        # Two replicas on different nodes: with externalTrafficPolicy Local
+        # only nodes running Traefik receive traffic from the load balancer.
+        deployment:
+          replicas: 2
+        podDisruptionBudget:
+          enabled: true
+          maxUnavailable: 1
+        topologySpreadConstraints:
+          - maxSkew: 1
+            topologyKey: kubernetes.io/hostname
+            whenUnsatisfiable: DoNotSchedule
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: traefik
+                app.kubernetes.io/instance: traefik-traefik
+        accessLog:
+          enabled: true
+          format: json
+          fields:
+            headers:
+              names:
+                User-Agent: keep
+                Referer: keep
         service:
+          spec:
+            # Keep the connecting address (no SNAT between nodes), so Traefik
+            # can tell the load balancer apart from anyone hitting a NodePort
+            # on a node's public IP.
+            externalTrafficPolicy: Local
           annotations:
             # UpCloud LB in TCP (layer 4) mode so TLS passes through to Traefik.
             # Without this the 443 frontend runs in HTTP mode, ends TLS itself
