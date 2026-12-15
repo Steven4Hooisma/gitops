@@ -14,6 +14,12 @@ spec:
     repoURL: https://cloudnative-pg.github.io/charts
     chart: cloudnative-pg
     targetRevision: 0.30.0
+    helm:
+      valuesObject:
+        monitoring:
+          podMonitorEnabled: true
+          grafanaDashboard:
+            create: true   # ConfigMap picked up by Grafana's dashboard sidecar
   destination:
     server: https://kubernetes.default.svc
     namespace: cnpg-system

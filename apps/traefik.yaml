@@ -22,6 +22,12 @@ spec:
         # the old one, so rollouts don't drop requests.
         deployment:
           kind: DaemonSet
+        metrics:
+          prometheus:
+            service:
+              enabled: true
+            serviceMonitor:
+              enabled: true
         accessLog:
           enabled: true
           format: json

@@ -1,0 +1,54 @@
+# Alerts on top of kube-prometheus-stack's defaults (nodes, pods, disks,
+# Kubernetes objects): certificates, PostgreSQL and Traefik.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-alerts
+spec:
+  groups:
+    - name: certificates
+      rules:
+        - alert: CertificateExpiringSoon
+          expr: certmanager_certificate_expiration_timestamp_seconds - time() < 14 * 24 * 3600
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 14 days"
+            description: "cert-manager renews 30 days before expiry, so renewal has been failing. Check the Certificate, Order and Challenge resources."
+        - alert: CertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="True"} == 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not ready"
+            description: "Usually DNS not pointing at the Traefik load balancer, or an HTTP-01 challenge failing."
+    - name: postgres
+      rules:
+        - alert: PostgresDown
+          expr: cnpg_collector_up == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "PostgreSQL {{ $labels.namespace }}/{{ $labels.cluster }} is down"
+        - alert: PostgresMetricsMissing
+          expr: absent(cnpg_collector_up{namespace="wikijs", cluster="wikijs-db"})
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "No metrics from PostgreSQL wikijs/wikijs-db"
+            description: "The database pod is gone or not being scraped."
+    - name: traefik
+      rules:
+        - alert: TraefikHighErrorRate
+          expr: |
+            sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+              / sum by (service) (rate(traefik_service_requests_total[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "More than 5% of requests to {{ $labels.service }} return 5xx"

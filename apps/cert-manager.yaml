@@ -15,6 +15,9 @@ spec:
       valuesObject:
         crds:
           enabled: true
+        prometheus:
+          servicemonitor:
+            enabled: true
   destination:
     server: https://kubernetes.default.svc
     namespace: cert-manager
