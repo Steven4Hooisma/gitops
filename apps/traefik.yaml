@@ -17,12 +17,17 @@ spec:
         ports:
           web:
             http:
-              # Redirect all HTTP to HTTPS (ingress-nginx did this by default).
+              # Redirect HTTP to HTTPS (ingress-nginx did this by default).
+              # Lowest priority, so explicit plain-HTTP routes still win: the
+              # cert-manager HTTP-01 solver Ingress is only served on HTTP.
+              # Ingresses with a tls section only answer HTTPS, so their
+              # plain-HTTP requests fall through to this redirect.
               redirections:
                 entryPoint:
                   to: websecure
                   scheme: https
                   permanent: true
+                  priority: 1
   destination:
     server: https://kubernetes.default.svc
     namespace: traefik
