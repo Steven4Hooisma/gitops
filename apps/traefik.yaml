@@ -41,8 +41,11 @@ spec:
             # Without this the 443 frontend runs in HTTP mode, ends TLS itself
             # with a certificate for the LB hostname, and Traefik returns 404.
             # (Replaces ingress-nginx's transip-loadbalancer-protocol annotation.)
+            # Backends send PROXY protocol v2 so Traefik sees visitor IPs
+            # (ingress-nginx did the same with use-proxy-protocol on TransIP).
             service.beta.kubernetes.io/upcloud-load-balancer-config: |
-              {"frontends":[{"name":"web","mode":"tcp","port":80},{"name":"websecure","mode":"tcp","port":443}]}
+              {"frontends":[{"name":"web","mode":"tcp","port":80},{"name":"websecure","mode":"tcp","port":443}],
+               "backends":[{"name":"web","properties":{"outbound_proxy_protocol":"v2"}},{"name":"websecure","properties":{"outbound_proxy_protocol":"v2"}}]}
         ports:
           # Real visitor IPs: the UpCloud LB (10.0.0.5 on the cluster's private
           # network) sends a PROXY protocol v2 header with the client address.
