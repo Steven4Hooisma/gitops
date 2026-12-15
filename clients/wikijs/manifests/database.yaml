@@ -1,0 +1,23 @@
+# PostgreSQL for Wiki.js, managed by CloudNativePG.
+# Creates Service wikijs-db-rw and Secret wikijs-db-app (generated password).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: wikijs-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+  storage:
+    size: 10Gi
+  bootstrap:
+    initdb:
+      database: wiki
+      owner: wiki
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi

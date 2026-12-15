@@ -12,6 +12,17 @@ spec:
     repoURL: https://traefik.github.io/charts
     chart: traefik
     targetRevision: 43.3.0
+    helm:
+      valuesObject:
+        ports:
+          web:
+            http:
+              # Redirect all HTTP to HTTPS (ingress-nginx did this by default).
+              redirections:
+                entryPoint:
+                  to: websecure
+                  scheme: https
+                  permanent: true
   destination:
     server: https://kubernetes.default.svc
     namespace: traefik

@@ -1,0 +1,42 @@
+# Values for the official Wiki.js chart (https://charts.js.wiki, chart "wiki").
+image:
+  repository: ghcr.io/requarks/wiki
+  tag: "2.5.317"
+
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+# Traefik (was ingress-nginx). HTTP -> HTTPS is handled by Traefik's web
+# entrypoint redirect, the equivalent of ingress-nginx's ssl-redirect.
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: wikijs.cleverzebra.nl
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: wikijs-tls
+      hosts:
+        - wikijs.cleverzebra.nl
+
+# Use the CloudNativePG database from manifests/database.yaml instead of the
+# chart's bundled Postgres (whose password would have to live in this repo).
+postgresql:
+  enabled: false
+externalPostgresql:
+  host: wikijs-db-rw
+  port: 5432
+  database: wiki
+  username: wiki
+  existingSecret: wikijs-db-app
+  existingSecretKey: password
