@@ -51,7 +51,15 @@ spec:
             service.beta.kubernetes.io/upcloud-load-balancer-config: |
               {"frontends":[{"name":"web","mode":"tcp","port":80},{"name":"websecure","mode":"tcp","port":443}]}
         ports:
+          # Real visitor IPs: the UpCloud LB (10.0.0.5 on the cluster's private
+          # network) sends a PROXY protocol v2 header with the client address.
+          # Only trusted from the private network, never from public NodePorts.
+          websecure:
+            proxyProtocol:
+              trustedIPs: ["10.0.0.0/24"]
           web:
+            proxyProtocol:
+              trustedIPs: ["10.0.0.0/24"]
             http:
               # Redirect HTTP to HTTPS (ingress-nginx did this by default).
               # Lowest priority, so explicit plain-HTTP routes still win: the
