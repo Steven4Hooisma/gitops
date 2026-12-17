@@ -16,6 +16,7 @@ apps/                      one ArgoCD Application per component
   alloy.yaml               log collector -> platform/monitoring
   redis.yaml               -> platform/redis
   wikijs.yaml              client app -> clients/wikijs
+  nextcloud.yaml           client app -> clients/nextcloud
 platform/                  values and manifests for platform apps
 clients/                   client apps: Helm values + extra manifests per app
 ```

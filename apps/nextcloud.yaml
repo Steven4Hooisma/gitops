@@ -1,0 +1,44 @@
+# Client app: Nextcloud on https://nextcloud.cleverzebra.nl
+#   chart values      -> clients/nextcloud/values.yaml
+#   extra manifests   -> clients/nextcloud/manifests/ (PostgreSQL, Redis,
+#                        credentials, Traefik middlewares)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nextcloud
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://nextcloud.github.io/helm/
+      chart: nextcloud
+      targetRevision: 9.4.6
+      helm:
+        valueFiles:
+          - $values/clients/nextcloud/values.yaml
+    - repoURL: https://github.com/Steven4Hooisma/gitops.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/Steven4Hooisma/gitops.git
+      targetRevision: main
+      path: clients/nextcloud/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nextcloud
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

@@ -1,0 +1,35 @@
+# PostgreSQL for Nextcloud, managed by CloudNativePG.
+# Creates Service nextcloud-db-rw and Secret nextcloud-db-app (generated password).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: nextcloud-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+  storage:
+    size: 10Gi
+  bootstrap:
+    initdb:
+      database: nextcloud
+      owner: nextcloud
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+---
+# Prometheus scrapes the PostgreSQL exporter built into the CNPG instance pods.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: nextcloud-db
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: nextcloud-db
+  podMetricsEndpoints:
+    - port: metrics

@@ -1,0 +1,110 @@
+# Values for the official Nextcloud chart (https://nextcloud.github.io/helm/).
+# Upgrading: raise image.tag one major version at a time (35 -> 36, never
+# skip one) and back up the database and volumes first.
+image:
+  # Chart 9.4.6 defaults to 35.0.3; 35.0.4 is the 2026-12-10 security release.
+  tag: 35.0.4-apache
+
+nextcloud:
+  host: nextcloud.cleverzebra.nl
+  # Admin user/password and the Redis password, from
+  # manifests/nextcloud-credentials.sealedsecret.yaml (this repo is public).
+  # The admin account is only created on the very first start.
+  existingSecret:
+    enabled: true
+    secretName: nextcloud-credentials
+    usernameKey: nextcloud-username
+    passwordKey: nextcloud-password
+  extraEnv:
+    # Traefik reaches the pod from the pod network; trust its X-Forwarded-For
+    # so Nextcloud logs and rate-limits the real visitor IP.
+    - name: TRUSTED_PROXIES
+      value: "192.168.0.0/16"
+    - name: FORWARDED_FOR_HEADERS
+      value: HTTP_X_FORWARDED_FOR
+    - name: OVERWRITECLIURL
+      value: https://nextcloud.cleverzebra.nl
+  configs:
+    custom.config.php: |-
+      <?php
+      $CONFIG = array (
+        'default_phone_region' => 'NL',
+        // Heavy background jobs run between 01:00 and 05:00 UTC.
+        'maintenance_window_start' => 1,
+      );
+  hooks:
+    # Runs once, right after the first install.
+    post-installation: |-
+      #!/bin/sh
+      set -e
+      php /var/www/html/occ background:cron
+
+# TLS ends at Traefik; tell Nextcloud the public URLs are https.
+phpClientHttpsFix:
+  enabled: true
+  protocol: https
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # Only on websecure, so plain HTTP falls through to Traefik's redirect.
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    # Middlewares from manifests/traefik-middlewares.yaml (<namespace>-<name>).
+    traefik.ingress.kubernetes.io/router.middlewares: nextcloud-nextcloud-headers@kubernetescrd,nextcloud-nextcloud-dav-redirect@kubernetescrd
+  tls:
+    - secretName: nextcloud-tls
+      hosts:
+        - nextcloud.cleverzebra.nl
+
+# PostgreSQL from manifests/database.yaml (CloudNativePG).
+internalDatabase:
+  enabled: false
+externalDatabase:
+  enabled: true
+  type: postgresql
+  host: nextcloud-db-rw
+  database: nextcloud
+  existingSecret:
+    enabled: true
+    secretName: nextcloud-db-app
+    usernameKey: username
+    passwordKey: password
+
+# Redis from manifests/redis.yaml: caching, file locking and PHP sessions.
+externalRedis:
+  enabled: true
+  host: nextcloud-redis
+  port: "6379"
+  existingSecret:
+    enabled: true
+    secretName: nextcloud-credentials
+    passwordKey: redis-password
+
+# Background jobs every 5 minutes, in a sidecar so it shares the volumes.
+cronjob:
+  enabled: true
+
+# /var/www/html (code, config, apps) and the users' files, on separate
+# volumes. Block storage can be grown later (edit size, ArgoCD syncs it).
+persistence:
+  enabled: true
+  size: 8Gi
+  nextcloudData:
+    enabled: true
+    size: 50Gi
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 512Mi
+  limits:
+    memory: 2Gi
+
+# The first start copies Nextcloud into the volume and runs the installer.
+startupProbe:
+  enabled: true
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  failureThreshold: 60

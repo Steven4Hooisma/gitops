@@ -1,0 +1,24 @@
+# Used by the Nextcloud Ingress (annotation in values.yaml).
+# HSTS and the headers Nextcloud's security check asks for.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: nextcloud-headers
+spec:
+  headers:
+    stsSeconds: 15552000
+    stsIncludeSubdomains: true
+    referrerPolicy: no-referrer
+    customResponseHeaders:
+      X-Robots-Tag: "noindex, nofollow"
+---
+# CalDAV/CardDAV discovery: /.well-known/caldav and carddav -> /remote.php/dav/
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: nextcloud-dav-redirect
+spec:
+  redirectRegex:
+    regex: ^https?://([^/]+)/\.well-known/(card|cal)dav
+    replacement: https://${1}/remote.php/dav/
+    permanent: true

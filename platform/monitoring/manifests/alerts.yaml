@@ -41,6 +41,14 @@ spec:
           annotations:
             summary: "No metrics from PostgreSQL wikijs/wikijs-db"
             description: "The database pod is gone or not being scraped."
+        - alert: PostgresMetricsMissing
+          expr: absent(cnpg_collector_up{namespace="nextcloud", cluster="nextcloud-db"})
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "No metrics from PostgreSQL nextcloud/nextcloud-db"
+            description: "The database pod is gone or not being scraped."
     - name: traefik
       rules:
         - alert: TraefikHighErrorRate
