@@ -1,20 +1,29 @@
-# Values for the official Wiki.js chart (https://charts.js.wiki, chart "wiki").
-image:
-  repository: ghcr.io/requarks/wiki
-  tag: "2.5.317"
-
+# Values for the official Wiki.js 3.x chart (oci://ghcr.io/requarks/charts/wiki).
+# The Wiki.js version follows the chart version: targetRevision in apps/wikijs.yaml.
+# Upgrades migrate the database and can't be undone: back it up first.
 replicaCount: 1
 
 resources:
   requests:
     cpu: 100m
-    memory: 256Mi
+    memory: 512Mi
   limits:
-    memory: 1Gi
+    memory: 2Gi
 
-# Traefik (was ingress-nginx). Serving only on the websecure entrypoint makes
-# plain HTTP fall through to Traefik's HTTP -> HTTPS redirect, the equivalent
-# of ingress-nginx's ssl-redirect.
+# First administrator, only read when the database is still empty. Both values
+# come from manifests/wikijs-admin.sealedsecret.yaml (this repo is public).
+admin:
+  existingSecret: wikijs-admin
+  existingSecretPasswordKey: password
+extraEnv:
+  - name: ADMIN_EMAIL
+    valueFrom:
+      secretKeyRef:
+        name: wikijs-admin
+        key: email
+
+# Serving only on the websecure entrypoint makes plain HTTP fall through to
+# Traefik's HTTP -> HTTPS redirect.
 ingress:
   enabled: true
   className: traefik
@@ -32,13 +41,14 @@ ingress:
         - wikijs.cleverzebra.nl
 
 # Use the CloudNativePG database from manifests/database.yaml instead of the
-# chart's bundled Postgres (whose password would have to live in this repo).
+# chart's bundled Postgres.
 postgresql:
   enabled: false
-externalPostgresql:
-  host: wikijs-db-rw
-  port: 5432
-  database: wiki
-  username: wiki
-  existingSecret: wikijs-db-app
-  existingSecretKey: password
+externalDatabase:
+  parameters:
+    host: wikijs-db-rw
+    port: 5432
+    database: wikijs3
+    user: wiki
+    existingSecret: wikijs-db-app
+    existingSecretPasswordKey: password

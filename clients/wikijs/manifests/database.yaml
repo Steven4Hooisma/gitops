@@ -21,3 +21,19 @@ spec:
       memory: 256Mi
     limits:
       memory: 1Gi
+---
+# Database for Wiki.js 3.x. The "wiki" database above belongs to the old 2.x
+# install and is no longer used. Wiki.js creates the extensions it needs
+# (ltree, pg_trgm) itself, in its own schema; don't declare them here.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: wikijs3
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  name: wikijs3
+  owner: wiki
+  cluster:
+    name: wikijs-db
+  databaseReclaimPolicy: retain

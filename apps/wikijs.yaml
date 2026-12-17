@@ -13,9 +13,11 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://charts.js.wiki
+    # OCI registry with the Wiki.js 3.x chart; chart version = Wiki.js version.
+    # (The old https://charts.js.wiki repo only deploys Wiki.js 2.x.)
+    - repoURL: ghcr.io/requarks/charts
       chart: wiki
-      targetRevision: 3.0.0
+      targetRevision: 3.10.1
       helm:
         valueFiles:
           - $values/clients/wikijs/values.yaml
